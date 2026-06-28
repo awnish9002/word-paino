@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
+<title>Word Piano · Bollywood Songbook</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    height: 100%;
+    background: #1a0f0a;
+    color: #f3e8d2;
+    font-family: "Cormorant Garamond", "Playfair Display", "Georgia", "Times New Roman", serif;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  /* Dark scrollbars */
+  * { scrollbar-width: thin; scrollbar-color: #3d2818 #14080a; }
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-track { background: #14080a; border-radius: 5px; }
+  *::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #5a3d20, #3d2818);
+    border-radius: 5px;
+    border: 2px solid #14080a;
+  }
+  *::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, #c9a16a, #8a6534); }
+
+  /* Wood-grain texture */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 60vmax 80vmax at 30% 20%, rgba(180, 130, 70, 0.18), transparent 60%),
+      radial-gradient(ellipse 70vmax 60vmax at 80% 90%, rgba(120, 70, 30, 0.20), transparent 60%),
+      repeating-linear-gradient(
+        90deg,
+        rgba(0,0,0,0) 0px,
+        rgba(0,0,0,0) 38px,
+        rgba(0,0,0,0.07) 39px,
+        rgba(0,0,0,0) 40px
+      );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    grid-template-rows: auto 1fr auto;
+    grid-template-areas:
+      "header header"
+      "stage  book"
+      "piano  piano";
+    height: 100vh;
+    height: 100dvh;
+    gap: 16px;
+    padding: 16px;
+  }
+  header {
+    grid-area: header;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 32px;
+    font-style: italic;
+    font-weight: 600;
+    letter-spacing: 4px;
+    color: #c9a16a;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.5);
+  }
+  header h1::before { content: "♪ "; color: #f3e8d2; }
+  header .controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  header button {
+    background: linear-gradient(180deg, #2a180e, #1a0f0a);
+    border: 1px solid #5a3d20;
+    color: #f3e8d2;
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.05);
+  }
+  header button:hover { border-color: #c9a16a; color: #c9a16a; }
+  header button.active { border-color: #c9a16a; background: linear-gradient(180deg, #3d2818, #2a180e); color: #f3e8d2; }
+
+  .speedSlider {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(180deg, #2a180e, #1a0f0a);
+    border: 1px solid #5a3d20;
+    padding: 5px 12px 5px 10px;
+    border-radius: 4px;
+  }
+  .speedSlider input[type="range"] {
+    width: 110px;
+    accent-color: #c9a16a;
+    cursor: pointer;
+  }
+  .speedSlider span {
+    color: #c9a16a;
+    font-size: 14px;
+    font-weight: 600;
+    min-width: 38px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    font-family: "Cormorant Garamond", serif;
+  }
+
+  /* Stage */
+  #stage {
+    grid-area: stage;
+    background: linear-gradient(180deg, rgba(35, 20, 12, 0.85), rgba(20, 10, 6, 0.95));
+    border: 1px solid #5a3d20;
+    border-radius: 6px;
+    padding: 22px 26px;
+    overflow-y: auto;
+    box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.4);
+  }
+  #stage h2 {
+    margin: 0 0 4px;
+    font-size: 24px;
+    font-style: italic;
+    font-weight: 600;
+    color: #c9a16a;
+    letter-spacing: 1px;
+  }
+  #stage .meta {
+    color: #8a7860;
+    font-size: 14px;
+    letter-spacing: 1px;
+    margin-bottom: 18px;
+    font-style: italic;
+  }
+  #sheet {
+    font-family: "JetBrains Mono", "Fira Code", "Consolas", monospace;
+    font-size: 22px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #c9b890;
+    letter-spacing: 1px;
+  }
+  .syl {
+    display: inline;
+    color: #6e5a40;
+    margin-right: 2px;
+  }
+  .syl.played {
+    color: #c9a16a;
+  }
+  .syl.next {
+    color: #1a0f0a;
+    background: #c9a16a;
+    padding: 0 6px;
+    border-radius: 3px;
+    box-shadow: 0 0 16px rgba(201, 161, 106, 0.5);
+    font-weight: 700;
+  }
+  .lyric {
+    color: #c9b890;
+    font-style: italic;
+    font-size: 18px;
+    display: block;
+    margin-top: 4px;
+    margin-bottom: 14px;
+    letter-spacing: 0.5px;
+    font-family: "Cormorant Garamond", serif;
+  }
+  .barline {
+    color: #6e5a40;
+    margin: 0 6px;
+  }
+  .syl sub.dur {
+    font-size: 0.55em;
+    color: #c9a16a;
+    margin-left: 1px;
+    vertical-align: sub;
+  }
+  .syl.next sub.dur { color: #1a0f0a; }
+  .rest {
+    color: #6e5a40;
+    margin: 0 4px;
+  }
+  #stage .empty {
+    color: #6e5a40;
+    text-align: center;
+    padding: 50px 0;
+    font-style: italic;
+    font-size: 18px;
+    font-family: "Cormorant Garamond", serif;
+  }
+  .freePlayLog {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 24px;
+    line-height: 1.6;
+    color: #c9a16a;
+    word-break: break-word;
+    margin-top: 8px;
+    min-height: 60px;
+  }
+
+  /* Songbook (leather-bound look) */
+  #book {
+    grid-area: book;
+    background: linear-gradient(180deg, #3a200f 0%, #2a180e 100%);
+    border: 1px solid #5a3d20;
+    border-radius: 6px;
+    padding: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255, 240, 200, 0.05);
+  }
+  #book::before {
+    content: "♬ REPERTOIRE";
+    display: block;
+    font-size: 13px;
+    color: #c9a16a;
+    letter-spacing: 4px;
+    margin-bottom: 12px;
+    font-style: italic;
+    text-align: center;
+    border-bottom: 1px solid #5a3d20;
+    padding-bottom: 10px;
+  }
+  #bookSearch {
+    width: 100%;
+    background: #14080a;
+    border: 1px solid #5a3d20;
+    color: #f3e8d2;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-family: "Cormorant Garamond", serif;
+    font-size: 15px;
+    font-style: italic;
+    margin-bottom: 12px;
+    outline: none;
+  }
+  #bookSearch:focus { border-color: #c9a16a; }
+  #songList {
+    overflow-y: auto;
+    flex: 1;
+    padding-right: 6px;
+  }
+  .songItem {
+    background: rgba(255, 240, 200, 0.03);
+    border: 1px solid #5a3d20;
+    border-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+  .songItem:hover { border-color: #c9a16a; background: rgba(201, 161, 106, 0.08); }
+  .songItem.active { border-color: #c9a16a; background: rgba(201, 161, 106, 0.15); }
+  .songItem .stitle {
+    font-size: 17px;
+    font-weight: 600;
+    color: #f3e8d2;
+    margin-bottom: 2px;
+    font-style: italic;
+  }
+  .songItem .smovie {
+    font-size: 12px;
+    color: #c9a16a;
+    letter-spacing: 0.6px;
+    font-family: "Cormorant Garamond", serif;
+  }
+  .songItem .stip {
+    font-size: 11px;
+    color: #6e5a40;
+    margin-top: 4px;
+    font-style: italic;
+  }
+  .songItem.custom { border-color: #8a6534; }
+  .songItem.custom .stitle::before { content: "★ "; color: #c9a16a; }
+
+  /* Custom song form */
+  #customBlock { margin-top: 8px; }
+  .addCustomBtn {
+    width: 100%;
+    background: transparent;
+    border: 1px dashed #6e5a40;
+    color: #c9a16a;
+    padding: 10px;
+    border-radius: 4px;
+    font-family: "Cormorant Garamond", serif;
+    font-size: 14px;
+    font-style: italic;
+    cursor: pointer;
+  }
+  .addCustomBtn:hover { border-color: #c9a16a; color: #f3e8d2; }
+  #customForm { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  #customForm.hidden { display: none; }
+  #customForm input, #customForm textarea {
+    background: #14080a;
+    border: 1px solid #5a3d20;
+    color: #f3e8d2;
+    padding: 7px 10px;
+    border-radius: 3px;
+    font-family: "Cormorant Garamond", serif;
+    font-size: 13px;
+    outline: none;
+  }
+  #customForm textarea { font-family: "JetBrains Mono", monospace; resize: vertical; }
+  #customForm input:focus, #customForm textarea:focus { border-color: #c9a16a; }
+  .customBtns { display: flex; gap: 6px; }
+  .customBtns button {
+    flex: 1;
+    background: #14080a;
+    border: 1px solid #5a3d20;
+    color: #f3e8d2;
+    padding: 7px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-family: "Cormorant Garamond", serif;
+    font-size: 13px;
+  }
+  .customBtns #cSave { color: #c9a16a; border-color: #8a6534; }
+  .customBtns button:hover { border-color: #c9a16a; }
+
+  /* Piano (real wood + ivory) */
+  #piano {
+    grid-area: piano;
+    position: relative;
+    height: 220px;
+    display: flex;
+    justify-content: center;
+    background: linear-gradient(180deg, #1a0f0a 0%, #0a0506 100%);
+    border: 1px solid #5a3d20;
+    border-radius: 6px;
+    padding: 14px;
+    box-shadow:
+      inset 0 0 50px rgba(0, 0, 0, 0.7),
+      inset 0 4px 0 #3d2818,
+      inset 0 -3px 0 #14080a;
+  }
+  #keys {
+    position: relative;
+    display: flex;
+    height: 100%;
+    width: 100%;
+    max-width: 1100px;
+  }
+  /* Ivory (cream) white keys */
+  .wkey {
+    flex: 1;
+    background: linear-gradient(180deg, #fbf6e8 0%, #e8dfc4 50%, #d4c8a4 100%);
+    border: 1px solid #6e5a40;
+    border-top: 2px solid #8a7860;
+    border-radius: 0 0 4px 4px;
+    margin: 0 1px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.05s linear, transform 0.05s linear;
+    box-shadow:
+      0 4px 0 #6e5a40 inset,
+      -1px 0 0 rgba(0,0,0,0.15) inset,
+      0 0 12px rgba(0,0,0,0.3);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 12px;
+    color: #6e5a40;
+    font-family: "Cormorant Garamond", serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .wkey .lab {
+    line-height: 1;
+    font-size: 10px;
+    color: #8a7860;
+    margin-bottom: 4px;
+    font-style: italic;
+  }
+  .wkey:active, .wkey.pressed {
+    background: linear-gradient(180deg, #c9a16a 0%, #a8845a 100%);
+    transform: translateY(2px);
+    color: #1a0f0a;
+    box-shadow: 0 2px 0 #6e5a40 inset, 0 0 18px rgba(201, 161, 106, 0.6);
+  }
+  /* Ebony black keys */
+  .bkey {
+    position: absolute;
+    width: 5%;
+    height: 60%;
+    background: linear-gradient(180deg, #2a180e 0%, #050202 100%);
+    border: 1px solid #000;
+    border-radius: 0 0 3px 3px;
+    cursor: pointer;
+    z-index: 2;
+    transition: background 0.05s linear, transform 0.05s linear;
+    box-shadow:
+      0 4px 0 #000 inset,
+      0 4px 8px rgba(0, 0, 0, 0.7);
+    color: #c9a16a;
+    font-family: "Cormorant Garamond", serif;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    padding-bottom: 6px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .bkey:active, .bkey.pressed {
+    background: linear-gradient(180deg, #5a3d20 0%, #2a180e 100%);
+    transform: translateY(2px);
+    color: #f3e8d2;
+    box-shadow: 0 2px 0 #000 inset, 0 0 14px rgba(201, 161, 106, 0.5);
+  }
+  .bkey .lab { font-size: 9px; color: #8a6534; }
+
+  /* Floating note bubble */
+  .noteFloat {
+    position: absolute;
+    pointer-events: none;
+    font-family: "Cormorant Garamond", serif;
+    font-size: 18px;
+    font-style: italic;
+    font-weight: 600;
+    color: #c9a16a;
+    text-shadow: 0 0 8px rgba(0,0,0,0.8);
+    animation: noteRise 0.9s ease-out forwards;
+    z-index: 8;
+  }
+  @keyframes noteRise {
+    from { transform: translateY(0); opacity: 1; }
+    to   { transform: translateY(-60px); opacity: 0; }
+  }
+
+  /* Help */
+  #help {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 5, 6, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  #help.hidden { display: none; }
+  .helpCard {
+    background: linear-gradient(180deg, #2a180e 0%, #1a0f0a 100%);
+    border: 1px solid #c9a16a;
+    border-radius: 6px;
+    padding: 32px 40px;
+    max-width: 540px;
+    text-align: center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.7);
+  }
+  .helpCard h2 {
+    margin: 0 0 12px;
+    font-size: 32px;
+    font-style: italic;
+    font-weight: 600;
+    color: #c9a16a;
+    letter-spacing: 3px;
+  }
+  .helpCard p {
+    color: #c9b890;
+    font-size: 17px;
+    line-height: 1.7;
+    margin: 8px 0;
+    font-family: "Cormorant Garamond", serif;
+  }
+  .helpCard kbd {
+    background: #14080a;
+    border: 1px solid #5a3d20;
+    border-radius: 3px;
+    padding: 2px 8px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+    color: #c9a16a;
+  }
+  .helpCard button {
+    margin-top: 20px;
+    background: linear-gradient(180deg, #c9a16a, #8a6534);
+    color: #1a0f0a;
+    border: none;
+    padding: 12px 36px;
+    border-radius: 4px;
+    font-size: 16px;
+    font-family: "Cormorant Garamond", serif;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: 2px;
+    cursor: pointer;
+  }
+
+  /* Mobile layout */
+  @media (max-width: 900px) {
+    #app {
+      grid-template-columns: 1fr;
+      grid-template-areas:
+        "header"
+        "stage"
+        "book"
+        "piano";
+      grid-template-rows: auto auto auto auto;
+      gap: 10px;
+      padding: 10px;
+    }
+    header h1 { font-size: 22px; letter-spacing: 2px; }
+    #stage { max-height: 28vh; }
+    #book { max-height: 28vh; }
+    #piano { height: 180px; }
+    .wkey .lab { font-size: 9px; }
+  }
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <h1>♪ WORD PIANO</h1>
+      <div class="controls">
+        <button id="modeFree" class="active">Free Play</button>
+        <button id="modeFollow">Follow Song</button>
+        <button id="playBtn" disabled>▶ Auto-play</button>
+        <button id="speedBtn">1×</button>
+        <div class="speedSlider">
+          <input type="range" id="speedRange" min="30" max="250" step="5" value="100" />
+          <span id="speedRangeLabel">100%</span>
+        </div>
+        <button id="helpBtn">?</button>
+      </div>
+    </header>
+
+    <div id="stage">
+      <h2 id="stageTitle">Free play mode</h2>
+      <div class="meta" id="stageMeta">Press keys A, S, D, F, G, H, J, K, L, ; to play white keys. Use W, E, T, Y, U, O, P for sharps.</div>
+      <div id="sheet"><div class="empty">Type letters to make notes ♪ Pick a song from the songbook to follow along.</div></div>
+      <div class="freePlayLog" id="freeLog"></div>
+    </div>
+
+    <div id="book">
+      <input id="bookSearch" placeholder="Search song or movie..." />
+      <div id="songList"></div>
+      <div id="customBlock">
+        <button id="addCustomBtn" class="addCustomBtn">+ Add your own song</button>
+        <div id="customForm" class="hidden">
+          <input id="cTitle" placeholder="Song title" />
+          <input id="cMovie" placeholder="Movie / artist (optional)" />
+          <input id="cBpm" type="number" placeholder="BPM (e.g. 100)" min="40" max="220" />
+          <textarea id="cNotes" rows="3" placeholder="Notes: g4 h4 j8 k4 ... (durations 1-16)"></textarea>
+          <input id="cLyrics" placeholder="Lyric line (optional)" />
+          <div class="customBtns">
+            <button id="cSave">Save</button>
+            <button id="cCancel">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="piano">
+      <div id="keys"></div>
+    </div>
+  </div>
+
+  <div id="help">
+    <div class="helpCard">
+      <h2>WORD PIANO</h2>
+      <p>Play notes using letters on your keyboard.</p>
+      <p>White keys: <kbd>A S D F G H J K L ;</kbd></p>
+      <p>Black keys: <kbd>W E T Y U O P</kbd></p>
+      <p>Songs include rhythm — letters with a small number show note length.<br>
+      Example: <kbd>g4</kbd> = quarter, <kbd>g8</kbd> = half, <kbd>g2</kbd> = sixteenth.</p>
+      <p>Use <b>Auto-play</b> + the <b>BPM slider</b> to dial in the right tempo.<br>
+      Add your own songs with the <b>+ Add</b> button below the songbook.</p>
+      <button id="helpClose">Got it</button>
+    </div>
+  </div>
+
+<script>
+// =========================================================================
+// Word Piano — letter-driven keyboard with a Bollywood songbook.
+// =========================================================================
+
+// --------- Audio ----------
+let actx = null;
+function ensureAudio() {
+  if (!actx) {
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch (e) { actx = null; }
+  }
+  if (actx && actx.state === "suspended") actx.resume().catch(() => {});
+}
+// Synth piano-ish tone with attack/decay envelope.
+function playFreq(freq, dur = 0.5, vol = 0.18) {
+  if (!actx) return;
+  const now = actx.currentTime;
+  const o = actx.createOscillator();
+  const o2 = actx.createOscillator();
+  const g = actx.createGain();
+  const lp = actx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 4500;
+  o.type = "triangle";
+  o.frequency.value = freq;
+  o2.type = "sine";
+  o2.frequency.value = freq * 2; // octave overtone
+  const og = actx.createGain();
+  og.gain.value = 0.35;
+  o2.connect(og);
+  o.connect(g);
+  og.connect(g);
+  g.connect(lp).connect(actx.destination);
+  // Envelope.
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(vol, now + 0.01);
+  g.gain.exponentialRampToValueAtTime(vol * 0.5, now + 0.12);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+  o.start(now); o2.start(now);
+  o.stop(now + dur + 0.05);
+  o2.stop(now + dur + 0.05);
+}
+
+// --------- Note layout ----------
+// Two-octave layout: C4..C6 mapped to letter keys.
+// White keys: a s d f g h j k l ;  → C4 D4 E4 F4 G4 A4 B4 C5 D5 E5
+// Black keys: w   e   t y u   o p   → C#4 D#4 F#4 G#4 A#4 C#5 D#5
+const NOTES = [
+  { key: "a", name: "C4",  freq: 261.63, type: "w" },
+  { key: "w", name: "C#4", freq: 277.18, type: "b", offset: 0.5 },
+  { key: "s", name: "D4",  freq: 293.66, type: "w" },
+  { key: "e", name: "D#4", freq: 311.13, type: "b", offset: 1.5 },
+  { key: "d", name: "E4",  freq: 329.63, type: "w" },
+  { key: "f", name: "F4",  freq: 349.23, type: "w" },
+  { key: "t", name: "F#4", freq: 369.99, type: "b", offset: 3.5 },
+  { key: "g", name: "G4",  freq: 392.00, type: "w" },
+  { key: "y", name: "G#4", freq: 415.30, type: "b", offset: 4.5 },
+  { key: "h", name: "A4",  freq: 440.00, type: "w" },
+  { key: "u", name: "A#4", freq: 466.16, type: "b", offset: 5.5 },
+  { key: "j", name: "B4",  freq: 493.88, type: "w" },
+  { key: "k", name: "C5",  freq: 523.25, type: "w" },
+  { key: "o", name: "C#5", freq: 554.37, type: "b", offset: 7.5 },
+  { key: "l", name: "D5",  freq: 587.33, type: "w" },
+  { key: "p", name: "D#5", freq: 622.25, type: "b", offset: 8.5 },
+  { key: ";", name: "E5",  freq: 659.25, type: "w" },
+];
+
+const KEY_TO_NOTE = {};
+NOTES.forEach(n => KEY_TO_NOTE[n.key] = n);
+
+// --------- Build piano UI ----------
+const keysContainer = document.getElementById("keys");
+const whiteNotes = NOTES.filter(n => n.type === "w");
+const wkeyEls = {};
+const bkeyEls = {};
+whiteNotes.forEach((n) => {
+  const el = document.createElement("div");
+  el.className = "wkey";
+  el.dataset.key = n.key;
+  el.innerHTML = `<div class="lab">${n.name}</div><div>${n.key.toUpperCase()}</div>`;
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); ensureAudio(); pressNote(n); });
+  keysContainer.appendChild(el);
+  wkeyEls[n.key] = el;
+});
+// Black keys positioned over the gaps between specific white keys.
+const blackNotes = NOTES.filter(n => n.type === "b");
+const wWidthPct = 100 / whiteNotes.length;
+blackNotes.forEach((n) => {
+  const el = document.createElement("div");
+  el.className = "bkey";
+  el.dataset.key = n.key;
+  el.innerHTML = `<div>${n.key.toUpperCase()}</div>`;
+  // Position: offset is in white-key units between keys.
+  const leftPct = (n.offset * wWidthPct) - 2.5; // center the 5%-wide black key
+  el.style.left = leftPct + "%";
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); ensureAudio(); pressNote(n); });
+  keysContainer.appendChild(el);
+  bkeyEls[n.key] = el;
+});
+
+function pressNote(n) {
+  playFreq(n.freq, 0.7);
+  const el = (n.type === "w" ? wkeyEls : bkeyEls)[n.key];
+  if (el) {
+    el.classList.add("pressed");
+    setTimeout(() => el.classList.remove("pressed"), 140);
+    spawnNoteFloat(el, n.name);
+  }
+  if (mode === "free") {
+    appendFreeLog(n.key);
+  } else if (mode === "follow") {
+    handleFollowKey(n.key);
+  }
+}
+
+function spawnNoteFloat(el, label) {
+  const r = el.getBoundingClientRect();
+  const f = document.createElement("div");
+  f.className = "noteFloat";
+  f.textContent = label.replace(/[0-9]/g, "");
+  f.style.left = (r.left + r.width / 2) + "px";
+  f.style.top  = r.top + "px";
+  document.body.appendChild(f);
+  setTimeout(() => f.remove(), 950);
+}
+
+// --------- Keyboard input ----------
+window.addEventListener("keydown", (e) => {
+  if (e.repeat) return;
+  // Ignore keys when typing into search input.
+  if (document.activeElement && document.activeElement.id === "bookSearch") return;
+  ensureAudio();
+  const k = e.key.toLowerCase();
+  if (KEY_TO_NOTE[k]) { e.preventDefault(); pressNote(KEY_TO_NOTE[k]); }
+});
+
+// --------- Songbook ----------
+// Each song stores `notes`: a sequence of tokens.
+//   Token format: <letter>[duration]   e.g.  "g", "g2", "h4", ";3"
+//   Duration multiplier (1 = base 16th, 2 = 8th, 3 = dotted 8th,
+//                        4 = quarter, 6 = dotted quarter, 8 = half, 16 = whole).
+//   Default duration if omitted is 4 (quarter note).
+//   "_" = rest of base unit (default 4 units).  "_2", "_8" supported.
+//   "|" = barline (visual only).
+//
+// Tempo (BPM) is per-song and can be overridden live with the slider.
+//
+// Honest disclosure: copyrighted Bollywood film songs are hard to transcribe
+// accurately without sheet music. I've kept a few iconic short phrases as
+// approximations and prioritised melodies with well-known, verifiable notes
+// (folk songs, anthems, easy nursery rhymes).
+const SONGS = [
+  {
+    title: "Sa Re Ga Ma Scale",
+    movie: "Practice scale (C major)",
+    bpm: 100,
+    notes: "a4 s4 d4 f4 g4 h4 j4 k4 | k4 j4 h4 g4 f4 d4 s4 a4",
+    lyrics: "Sa Re Ga Ma Pa Dha Ni Sa — and back down",
+  },
+  {
+    title: "Twinkle Twinkle Little Star",
+    movie: "Traditional",
+    bpm: 100,
+    notes: "a4 a4 g4 g4 h4 h4 g8 | f4 f4 d4 d4 s4 s4 a8 | g4 g4 f4 f4 d4 d4 s8 | g4 g4 f4 f4 d4 d4 s8 | a4 a4 g4 g4 h4 h4 g8 | f4 f4 d4 d4 s4 s4 a8",
+    lyrics: "Twinkle twinkle little star… how I wonder what you are",
+  },
+  {
+    title: "Mary Had a Little Lamb",
+    movie: "Traditional",
+    bpm: 110,
+    notes: "d4 s4 a4 s4 d4 d4 d8 | s4 s4 s8 d4 g4 g8 | d4 s4 a4 s4 d4 d4 d4 d4 s4 s4 d4 s4 a8",
+    lyrics: "Mary had a little lamb, little lamb, little lamb…",
+  },
+  {
+    title: "Happy Birthday",
+    movie: "Traditional",
+    bpm: 90,
+    notes: "g3 g1 h4 g4 k4 j8 | g3 g1 h4 g4 l4 k8 | g3 g1 ;4 k4 j4 h4 | f3 f1 ;4 l4 k4",
+    lyrics: "Happy birthday to you, happy birthday to you, happy birthday dear …, happy birthday to you",
+  },
+  {
+    title: "Jingle Bells (Chorus)",
+    movie: "Traditional",
+    bpm: 130,
+    notes: "d4 d4 d8 | d4 d4 d8 | d4 g4 a6 s2 d8 | f4 f4 f3 f1 | f4 d4 d4 d2 d2 | d4 s4 s4 d4 s4 g8",
+    lyrics: "Jingle bells, jingle bells, jingle all the way…",
+  },
+  {
+    title: "Ode to Joy",
+    movie: "Beethoven (Public domain)",
+    bpm: 120,
+    notes: "d4 d4 f4 g4 | g4 f4 d4 s4 | a4 a4 s4 d4 | d6 s2 s8 | d4 d4 f4 g4 | g4 f4 d4 s4 | a4 a4 s4 d4 | s6 a2 a8",
+    lyrics: "Beethoven's 9th — universally singable",
+  },
+  {
+    title: "Vande Mataram (Opening)",
+    movie: "Anand Math (1952) — National Song",
+    bpm: 80,
+    notes: "g4 h4 j6 | h4 g4 f6 | g4 h4 j4 k4 | j6 h4 g8 | f4 g4 h4 g4 f4 d4 s8",
+    lyrics: "Vande maa-ta-ram… vande maa-ta-ram",
+  },
+  {
+    title: "Saare Jahan Se Achcha",
+    movie: "Patriotic — Iqbal (1904)",
+    bpm: 95,
+    notes: "a4 s4 d4 f4 d4 g4 | d4 f4 s4 d4 s4 a8 | a4 s4 d4 f4 d4 g4 | f4 d4 s4 a8",
+    lyrics: "Saare jahaan se achcha, Hindostaan hamaara…",
+  },
+  {
+    title: "Jana Gana Mana (Phrase)",
+    movie: "National Anthem — Tagore (1911)",
+    bpm: 90,
+    notes: "d4 d4 d4 d4 d4 d4 s4 | s4 d4 f4 f4 d4 d4 s8 | a4 s4 d4 d4 s4 a4 | a4 g3 g1 a4 s4 d8",
+    lyrics: "Jana gana mana adhinayaka jaya he, Bharata bhagya vidhata…",
+  },
+  // ---------- Bollywood approximations (iconic short phrases only) ----------
+  {
+    title: "Tum Hi Ho — opening hook",
+    movie: "Aashiqui 2 (2013) — approx",
+    bpm: 70,
+    notes: "g4 h4 j6 h4 g4 | f4 g4 h6 g4 f4 | d4 f4 g4 f4 d2",
+    lyrics: "Hum tere bin… ab reh nahi sakte (approximation)",
+  },
+  {
+    title: "Pehla Nasha — opening hook",
+    movie: "Jo Jeeta Wohi Sikandar (1992) — approx",
+    bpm: 110,
+    notes: "h4 j4 k4 l8 | k4 j4 h4 g8 | h4 j4 k4 l8 | k4 j4 h4 g8",
+    lyrics: "Pehla nasha, pehla khumaar (approximation)",
+  },
+  {
+    title: "Kal Ho Naa Ho — title hook",
+    movie: "Kal Ho Naa Ho (2003) — approx",
+    bpm: 75,
+    notes: "g4 h4 j4 h4 g4 f8 | f4 g4 h4 g4 f4 d8 | s4 d4 f4 g4 h4 g4 f8",
+    lyrics: "Har ghadi badal rahi hai roop zindagi (approximation)",
+  },
+  {
+    title: "Lag Jaa Gale — opening",
+    movie: "Woh Kaun Thi (1964) — approx",
+    bpm: 65,
+    notes: "g4 f4 d4 f8 | g4 h6 g4 f4 d8 | s4 d4 f4 g6 f4 d8",
+    lyrics: "Lag jaa gale ke phir yeh haseen raat… (approximation)",
+  },
+  {
+    title: "DDLJ — Tujhe Dekha To",
+    movie: "Dilwale Dulhania Le Jayenge (1995) — approx",
+    bpm: 100,
+    notes: "g3 g1 h4 j6 j4 h4 g4 f8 | g3 g1 h4 j6 j4 h4 g4 f8 | g4 h4 j4 k6 j4 h4 g8",
+    lyrics: "Tujhe dekha to yeh jaana sanam (approximation)",
+  },
+];
+
+// --------- Songbook UI ----------
+const songList = document.getElementById("songList");
+const bookSearch = document.getElementById("bookSearch");
+let activeSong = null;
+
+// Load custom songs from storage.
+let customSongs = [];
+try {
+  const raw = localStorage.getItem("piano_custom_songs");
+  if (raw) customSongs = JSON.parse(raw) || [];
+} catch (e) { customSongs = []; }
+
+function allSongs() {
+  return [...customSongs, ...SONGS];
+}
+
+function renderBook(filter = "") {
+  songList.innerHTML = "";
+  const f = filter.trim().toLowerCase();
+  allSongs().filter(s =>
+    !f || s.title.toLowerCase().includes(f) || (s.movie || "").toLowerCase().includes(f)
+  ).forEach((s, i) => {
+    const el = document.createElement("div");
+    el.className = "songItem" + (s === activeSong ? " active" : "") + (s.custom ? " custom" : "");
+    const tip = s.custom ? "Your song · click to load · long-press to delete" : "Tap to load this tune";
+    el.innerHTML = `
+      <div class="stitle">${escapeHtml(s.title)}</div>
+      <div class="smovie">${escapeHtml(s.movie || "")} · ${s.bpm || 100} BPM</div>
+      <div class="stip">${tip}</div>
+    `;
+    el.addEventListener("click", () => loadSong(s));
+    if (s.custom) {
+      // Long-press / right-click to delete.
+      let pressTimer = null;
+      el.addEventListener("pointerdown", () => {
+        pressTimer = setTimeout(() => {
+          if (confirm(`Delete "${s.title}"?`)) {
+            customSongs = customSongs.filter(x => x !== s);
+            try { localStorage.setItem("piano_custom_songs", JSON.stringify(customSongs)); } catch (e) {}
+            renderBook(bookSearch.value);
+          }
+        }, 700);
+      });
+      el.addEventListener("pointerup", () => { if (pressTimer) clearTimeout(pressTimer); });
+      el.addEventListener("pointerleave", () => { if (pressTimer) clearTimeout(pressTimer); });
+      el.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        if (confirm(`Delete "${s.title}"?`)) {
+          customSongs = customSongs.filter(x => x !== s);
+          try { localStorage.setItem("piano_custom_songs", JSON.stringify(customSongs)); } catch (e) {}
+          renderBook(bookSearch.value);
+        }
+      });
+    }
+    songList.appendChild(el);
+  });
+}
+bookSearch.addEventListener("input", () => renderBook(bookSearch.value));
+renderBook();
+
+// Custom song form.
+const addCustomBtn = document.getElementById("addCustomBtn");
+const customForm = document.getElementById("customForm");
+const cTitle = document.getElementById("cTitle");
+const cMovie = document.getElementById("cMovie");
+const cBpm   = document.getElementById("cBpm");
+const cNotes = document.getElementById("cNotes");
+const cLyrics = document.getElementById("cLyrics");
+const cSave  = document.getElementById("cSave");
+const cCancel = document.getElementById("cCancel");
+addCustomBtn.addEventListener("click", () => {
+  customForm.classList.toggle("hidden");
+  if (!customForm.classList.contains("hidden")) cTitle.focus();
+});
+cCancel.addEventListener("click", () => { customForm.classList.add("hidden"); });
+cSave.addEventListener("click", () => {
+  const title = cTitle.value.trim();
+  const notes = cNotes.value.trim();
+  if (!title || !notes) { alert("Need a title and a notes string."); return; }
+  const song = {
+    title,
+    movie: cMovie.value.trim() || "Custom",
+    bpm: parseInt(cBpm.value, 10) || 100,
+    notes,
+    lyrics: cLyrics.value.trim(),
+    custom: true,
+  };
+  customSongs.unshift(song);
+  try { localStorage.setItem("piano_custom_songs", JSON.stringify(customSongs)); } catch (e) {}
+  customForm.classList.add("hidden");
+  cTitle.value = ""; cMovie.value = ""; cBpm.value = ""; cNotes.value = ""; cLyrics.value = "";
+  renderBook(bookSearch.value);
+});
+
+// --------- Modes ----------
+let mode = "free";
+const modeFreeBtn = document.getElementById("modeFree");
+const modeFollowBtn = document.getElementById("modeFollow");
+const playBtn = document.getElementById("playBtn");
+const speedBtn = document.getElementById("speedBtn");
+const helpBtn = document.getElementById("helpBtn");
+const helpClose = document.getElementById("helpClose");
+const help = document.getElementById("help");
+
+modeFreeBtn.addEventListener("click", () => setMode("free"));
+modeFollowBtn.addEventListener("click", () => setMode("follow"));
+
+helpBtn.addEventListener("click", () => help.classList.remove("hidden"));
+helpClose.addEventListener("click", () => help.classList.add("hidden"));
+let speedMul = 1.0;
+const speeds = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
+const speedRange = document.getElementById("speedRange");
+const speedRangeLabel = document.getElementById("speedRangeLabel");
+function setSpeed(v) {
+  speedMul = Math.max(0.1, v);
+  speedBtn.textContent = (speedMul % 1 === 0 ? speedMul + ".0×" : speedMul + "×");
+  speedRange.value = String(Math.round(speedMul * 100));
+  speedRangeLabel.textContent = Math.round(speedMul * 100) + "%";
+}
+speedBtn.addEventListener("click", () => {
+  // Snap to nearest preset, then advance.
+  let idx = speeds.findIndex(s => Math.abs(s - speedMul) < 0.001);
+  if (idx === -1) {
+    // Find closest preset, advance from there.
+    let closest = 0;
+    speeds.forEach((s, i) => {
+      if (Math.abs(s - speedMul) < Math.abs(speeds[closest] - speedMul)) closest = i;
+    });
+    idx = closest;
+  }
+  setSpeed(speeds[(idx + 1) % speeds.length]);
+});
+speedRange.addEventListener("input", () => {
+  setSpeed(parseInt(speedRange.value, 10) / 100);
+});
+setSpeed(1.0);
+
+function setMode(m) {
+  mode = m;
+  modeFreeBtn.classList.toggle("active", m === "free");
+  modeFollowBtn.classList.toggle("active", m === "follow");
+  if (m === "free") {
+    document.getElementById("stageTitle").textContent = "Free play mode";
+    document.getElementById("stageMeta").textContent =
+      "Press keys A S D F G H J K L ; to play. Use W E T Y U O P for sharps.";
+    document.getElementById("sheet").innerHTML =
+      `<div class="empty">Type letters to make notes ♪ Pick a song to follow along.</div>`;
+    document.getElementById("freeLog").textContent = "";
+    playBtn.disabled = true;
+  } else {
+    if (activeSong) renderSheet(activeSong);
+    else {
+      document.getElementById("stageTitle").textContent = "Follow Song";
+      document.getElementById("stageMeta").textContent = "Choose a song from the book on the right.";
+      document.getElementById("sheet").innerHTML =
+        `<div class="empty">No song loaded yet — pick one from the songbook.</div>`;
+    }
+    playBtn.disabled = !activeSong;
+  }
+}
+
+// --------- Free play log ----------
+let freeLogStr = "";
+function appendFreeLog(k) {
+  freeLogStr += k;
+  if (freeLogStr.length > 80) freeLogStr = freeLogStr.slice(-80);
+  document.getElementById("freeLog").textContent = freeLogStr;
+}
+
+// --------- Follow Song ----------
+let sheetTokens = []; // sequence: { type: "note"|"bar"|"space", key, idx }
+let nextIdx = 0;      // index in sheetTokens of the next playable note
+let autoTimer = null;
+
+function loadSong(s) {
+  activeSong = s;
+  renderBook(bookSearch.value);
+  setMode("follow");
+  renderSheet(s);
+  stopAutoplay();
+}
+
+function tokenize(str) {
+  const tokens = [];
+  let i = 0;
+  while (i < str.length) {
+    const ch = str[i];
+    if (ch === " ") { tokens.push({ type: "space" }); i++; continue; }
+    if (ch === "|") { tokens.push({ type: "bar" }); i++; continue; }
+    if (ch === "_") {
+      // Rest with optional duration.
+      i++;
+      let num = "";
+      while (i < str.length && /\d/.test(str[i])) { num += str[i]; i++; }
+      tokens.push({ type: "rest", dur: num ? parseInt(num, 10) : 4 });
+      continue;
+    }
+    const lk = ch.toLowerCase();
+    if (KEY_TO_NOTE[lk]) {
+      // Optional duration follows.
+      i++;
+      let num = "";
+      while (i < str.length && /\d/.test(str[i])) { num += str[i]; i++; }
+      tokens.push({ type: "note", key: lk, dur: num ? parseInt(num, 10) : 4 });
+      continue;
+    }
+    i++; // skip unknown character
+  }
+  return tokens;
+}
+
+function renderSheet(s) {
+  document.getElementById("stageTitle").textContent = s.title;
+  document.getElementById("stageMeta").textContent = `${s.movie}  ·  ${s.bpm || 100} BPM`;
+  sheetTokens = tokenize(s.notes);
+  nextIdx = 0;
+
+  const sheet = document.getElementById("sheet");
+  let html = '<div class="lyric">' + escapeHtml(s.lyrics) + "</div>";
+  sheetTokens.forEach((t, i) => {
+    if (t.type === "bar") html += `<span class="barline">|</span>`;
+    else if (t.type === "space") html += " ";
+    else if (t.type === "rest") html += `<span class="rest" title="rest">·</span>`;
+    else {
+      // Visualize duration with a small superscript.
+      const durLabel = t.dur && t.dur !== 4 ? `<sub class="dur">${t.dur}</sub>` : "";
+      html += `<span class="syl" data-i="${i}">${t.key.toUpperCase()}${durLabel}</span>`;
+    }
+  });
+  html += '<div class="lyric" style="margin-top: 18px; color:#888a96;">' +
+          'Type the highlighted letter. Subscript = note length (4 = quarter, 8 = eighth, 2 = sixteenth, 16 = whole).</div>';
+  sheet.innerHTML = html;
+  highlightNext();
+  document.getElementById("freeLog").textContent = "";
+  playBtn.disabled = false;
+  playBtn.textContent = "▶ Auto-play";
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+  })[c]);
+}
+
+function highlightNext() {
+  document.querySelectorAll("#sheet .syl").forEach(s => s.classList.remove("next"));
+  // Mark all played syllables.
+  for (let i = 0; i < nextIdx; i++) {
+    const t = sheetTokens[i];
+    if (t.type === "note") {
+      const el = document.querySelector(`#sheet .syl[data-i="${i}"]`);
+      if (el) el.classList.add("played");
+    }
+  }
+  // Find the actual next note token (skip bars/spaces).
+  let i = nextIdx;
+  while (i < sheetTokens.length && sheetTokens[i].type !== "note") i++;
+  if (i < sheetTokens.length) {
+    const el = document.querySelector(`#sheet .syl[data-i="${i}"]`);
+    if (el) {
+      el.classList.add("next");
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+}
+
+function handleFollowKey(k) {
+  // Find next note token.
+  let i = nextIdx;
+  while (i < sheetTokens.length && sheetTokens[i].type !== "note") i++;
+  if (i >= sheetTokens.length) return;
+  if (sheetTokens[i].key === k) {
+    nextIdx = i + 1;
+    highlightNext();
+    if (allDone()) {
+      setTimeout(() => {
+        // Confetti-ish toast.
+        const t = document.createElement("div");
+        t.className = "noteFloat";
+        t.style.fontSize = "20px";
+        t.textContent = "♪ Bravo! ♪";
+        t.style.left = "50%";
+        t.style.top = "40%";
+        t.style.transform = "translateX(-50%)";
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 1200);
+      }, 200);
+    }
+  }
+}
+
+function allDone() {
+  for (let i = nextIdx; i < sheetTokens.length; i++) {
+    if (sheetTokens[i].type === "note") return false;
+  }
+  return true;
+}
+
+// --------- Auto-play ----------
+playBtn.addEventListener("click", () => {
+  if (autoTimer) {
+    stopAutoplay();
+  } else {
+    if (!activeSong) return;
+    startAutoplay();
+  }
+});
+function startAutoplay() {
+  ensureAudio();
+  nextIdx = 0;
+  highlightNext();
+  playBtn.textContent = "■ Stop";
+  // Compute base unit duration in ms.
+  // We'll treat one "unit" as a 16th note. With BPM = beats per minute (a beat is a quarter note),
+  // a quarter is 60000/BPM ms, so a 16th = 60000/BPM/4. Speed slider scales the playback.
+  const bpm = activeSong.bpm || 100;
+  const unitMs = () => (60000 / bpm) / 4 / speedMul;
+  let i = 0;
+  const step = () => {
+    if (i >= sheetTokens.length) { stopAutoplay(); return; }
+    const t = sheetTokens[i];
+    let waitMs;
+    if (t.type === "note") {
+      const note = KEY_TO_NOTE[t.key];
+      if (note) {
+        // Hold duration roughly proportional to note length, but capped.
+        const dur = Math.min(1.6, (t.dur / 4) * (60 / bpm) * 1.2);
+        playFreq(note.freq, dur);
+        const el = (note.type === "w" ? wkeyEls : bkeyEls)[note.key];
+        if (el) {
+          el.classList.add("pressed");
+          setTimeout(() => el.classList.remove("pressed"), 140);
+          spawnNoteFloat(el, note.name);
+        }
+        nextIdx = i + 1;
+        highlightNext();
+      }
+      waitMs = (t.dur || 4) * unitMs();
+    } else if (t.type === "rest") {
+      waitMs = (t.dur || 4) * unitMs();
+    } else if (t.type === "bar") {
+      waitMs = unitMs() * 0.5;
+    } else {
+      waitMs = unitMs() * 1;
+    }
+    autoTimer = setTimeout(() => { i++; step(); }, waitMs);
+  };
+  step();
+}
+function stopAutoplay() {
+  if (autoTimer) clearTimeout(autoTimer);
+  autoTimer = null;
+  playBtn.textContent = "▶ Auto-play";
+}
+
+// --------- Boot ----------
+setMode("free");
+// Auto-hide help after 6s on first load.
+setTimeout(() => help.classList.add("hidden"), 6000);
+</script>
+</body>
+</html>
